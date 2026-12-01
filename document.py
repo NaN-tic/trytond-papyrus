@@ -276,19 +276,24 @@ class Queue(ModelSQL, ModelView):
 
         pages = []
         documents = []
-        for path in sorted(Path(self.source_directory).glob('*')):
+        directory = Path(self.source_directory)
+        paths = list(datamanager.recover(directory, self.id))
+        for path in sorted(directory.glob('*')):
             if path.name.startswith('.') or not path.is_file():
                 continue
             if self.delay:
                 file_time = datetime.fromtimestamp(path.stat().st_mtime)
                 if file_time > datetime.now() - self.delay:
                     continue
-            data = path.read_bytes()
+            paths.append(datamanager.claim(path, self.id))
+        for path in paths:
+            # A claimed relative symlink still refers to the original inbox.
+            source = directory / path.readlink() if path.is_symlink() else path
+            data = source.read_bytes()
             if self.type == 'page':
                 pages.append(self.get_page(path.name, data))
             else:
                 documents.append(self.get_document(path.name, data))
-            datamanager.put(path)
         return documents, pages
 
     def matching_filename(self, filename):
@@ -496,10 +501,27 @@ class Queue(ModelSQL, ModelView):
                 cls.__queue__.process([queue])
 
 
-class Document(Workflow, ModelSQL, ModelView):
+class _BinarySourceMixin:
+    _source_fields = {'data'}
+
+    @classmethod
+    def check_modification(cls, mode, records, values=None, external=False):
+        super().check_modification(mode, records, values, external=external)
+        if mode == 'write' and not external:
+            # Imports and workers must respect the same source locks as RPC.
+            protected = cls._source_fields.intersection(values)
+            if Transaction().context.get('_papyrus_merge_pages'):
+                protected.discard('data')
+            if protected:
+                super().check_modification(mode, records,
+                    dict.fromkeys(protected), external=True)
+
+
+class Document(_BinarySourceMixin, Workflow, ModelSQL, ModelView):
     'Papyrus Document'
     __name__ = 'papyrus.document'
     _rec_name = 'number'
+    _source_fields = {'data', 'filename'}
     number = fields.Char('Number', required=True,
         states={
             'readonly': (Bool(Eval('pages'))),
@@ -515,10 +537,13 @@ class Document(Workflow, ModelSQL, ModelView):
             ('cancelled', 'Cancelled'),
             ], 'State', required=True, readonly=True)
     reference = fields.Char('Reference')
-    data = fields.Binary('Data', filename='filename')
+    data = fields.Binary('Data', filename='filename', states={
+            'readonly': (Eval('state') != 'pending') | Bool(Eval('pages')),
+            })
     text = fields.Text('Text', readonly=True)
     boxes = fields.One2Many('papyrus.document.box', 'document', 'Boxes')
-    filename = fields.Char('File Name')
+    # A document assembled from pages has no independent source filename.
+    filename = fields.Char('File Name', states={'readonly': Bool(Eval('pages'))})
     image = fields.Function(fields.Binary('Image', filename='image_filename'),
         'on_change_with_image')
     image_filename = fields.Function(fields.Char('Image Filename'),
@@ -975,11 +1000,13 @@ class DocumentBox(ModelSQL, ModelView):
         return (self.y1 or 0.0) - (self.y0 or 0.0)
 
 
-class Page(sequence_ordered(), Workflow, ModelSQL, ModelView):
+class Page(_BinarySourceMixin, sequence_ordered(), Workflow, ModelSQL, ModelView):
     'Papyrus Page'
     __name__ = 'papyrus.page'
     _rec_name = 'filename'
-    data = fields.Binary('Data', filename='filename')
+    data = fields.Binary('Data', filename='filename', states={
+            'readonly': Eval('state') != 'pending',
+            })
     text = fields.Text('Text', readonly=True)
     boxes = fields.One2Many('papyrus.page.box', 'page', 'Boxes', readonly=True)
     document = fields.Many2One('papyrus.document', 'Document',
@@ -1082,7 +1109,8 @@ class Page(sequence_ordered(), Workflow, ModelSQL, ModelView):
                 if pages:
                     data = tools.merge_pages(
                         (page.data for page in pages), document.queue.image_dpi)
-                Document.write([document], {'data': data})
+                with Transaction().set_context(_papyrus_merge_pages=True):
+                    Document.write([document], {'data': data})
 
     @classmethod
     def create(cls, vlist):

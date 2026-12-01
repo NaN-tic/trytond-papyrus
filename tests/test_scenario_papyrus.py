@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from proteus import Model
+from trytond.model.modelstorage import AccessError
 from trytond.modules.company.tests.tools import create_company, get_company
 from trytond.tests.test_tryton import drop_db
 from trytond.tests.tools import activate_modules
@@ -84,6 +85,11 @@ class Test(unittest.TestCase):
         page.click('inspect')
         self.assertEqual(page.state, 'inspected')
         self.assertEqual('Sample Papyrus Document' in page.text, True)
+        page.data = b'replacement'
+        with self.assertRaises(AccessError):
+            page.save()
+        page.reload()
+        self.assertEqual(page.data, data)
 
         page.click('pending')
         self.assertEqual(page.state, 'pending')
@@ -126,6 +132,11 @@ class Test(unittest.TestCase):
         document.click('inspect')
         self.assertEqual(document.state, 'inspected')
         self.assertEqual('Sample Papyrus Document' in document.text, True)
+        document.data = None
+        with self.assertRaises(AccessError):
+            document.save()
+        document.reload()
+        self.assertEqual(document.data, data)
         document.click('pending')
         self.assertEqual(document.state, 'pending')
         document.text

@@ -502,6 +502,7 @@ class Queue(ModelSQL, ModelView):
 
 
 class _BinarySourceMixin:
+    __slots__ = ()
     _source_fields = {'data'}
 
     @classmethod

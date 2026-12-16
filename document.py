@@ -15,6 +15,7 @@ import requests
 from gdown.exceptions import DownloadError
 from sql import Null
 from sql.operators import Exists
+from trytond import config
 from trytond.model import (ModelSQL, ModelView, Workflow, fields,
     sequence_ordered)
 from trytond.pool import Pool
@@ -64,12 +65,15 @@ def _migrate_binary_data(Model, Queue):
     cursor = Transaction().connection.cursor()
     table = Model.__table__()
     queue = Queue.__table__()
+    production = config.getboolean('database', 'production', default=False)
+    missing = 0
     last_id = 0
     while True:
         cursor.execute(*table.join(queue, condition=table.queue == queue.id).select(
                 table.id, table.filename, queue.storage_directory,
                 where=(table.id > last_id) & (table.filename != Null)
-                & (table.filename != '') & (table.data == Null),
+                & (table.filename != '') & (table.data == Null)
+                & (queue.storage_directory != Null),
                 order_by=table.id, limit=100))
         rows = cursor.fetchall()
         if not rows:
@@ -83,12 +87,21 @@ def _migrate_binary_data(Model, Queue):
             try:
                 data = path.read_bytes()
             except OSError as exc:
+                if not production and isinstance(exc, FileNotFoundError):
+                    missing += 1
+                    logger.debug('%s %s: missing file %s',
+                        Model.__name__, record_id, path)
+                    continue
                 raise RuntimeError(
                     f'{Model.__name__} {record_id}: cannot migrate {path}') from exc
             cursor.execute(*table.update(
                     [table.data], [Model.data.sql_format(data)],
                     where=table.id == record_id))
         last_id = rows[-1][0]
+    if missing:
+        logger.warning('%s: migration deferred for %d missing files',
+            Model.__name__, missing)
+    return missing
 
 
 class Queue(ModelSQL, ModelView):
@@ -1066,8 +1079,8 @@ class Page(_BinarySourceMixin, sequence_ordered(), Workflow, ModelSQL, ModelView
         if handler.column_exist('storage_directory'):
             # The document and page tables now both have a Binary column.
             Document = pool.get('papyrus.document')
-            _migrate_binary_data(Document, Queue)
-            _migrate_binary_data(cls, Queue)
+            missing = _migrate_binary_data(Document, Queue)
+            missing += _migrate_binary_data(cls, Queue)
             cursor = Transaction().connection.cursor()
             document = Document.__table__()
             page = cls.__table__()
@@ -1088,11 +1101,17 @@ class Page(_BinarySourceMixin, sequence_ordered(), Workflow, ModelSQL, ModelView
                             where=page.document == document_id,
                             order_by=[page.sequence, page.id]))
                     data = tools.merge_pages((row[0] for row in cursor), dpi)
+                    if data is None:
+                        continue
                     cursor.execute(*document.update(
                             [document.data], [Document.data.sql_format(data)],
                             where=document.id == document_id))
                 last_id = documents[-1][0]
-            handler.drop_column('storage_directory')
+            if missing:
+                # Keep the paths for retries without requiring them on new queues.
+                handler.not_null_action('storage_directory', action='remove')
+            else:
+                handler.drop_column('storage_directory')
 
     @classmethod
     def _sync_document_data(cls, documents):

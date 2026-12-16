@@ -28,10 +28,12 @@ def merge_pages(binaries, density):
         directory = Path(directory)
         paths = []
         for data in binaries:
-            if data:
-                path = directory / str(len(paths))
-                path.write_bytes(data)
-                paths.append(path)
+            # Never store a partial PDF while a page is awaiting migration.
+            if not data:
+                return None
+            path = directory / str(len(paths))
+            path.write_bytes(data)
+            paths.append(path)
         if paths:
             output = directory / 'document.pdf'
             command = ['convert']

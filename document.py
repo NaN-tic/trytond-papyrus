@@ -1013,6 +1013,19 @@ class DocumentBox(ModelSQL, ModelView):
     def on_change_with_height(self, name=None):
         return (self.y1 or 0.0) - (self.y0 or 0.0)
 
+    def get_rec_name(self, name):
+        parts = []
+        if self.document:
+            parts.append(self.document.rec_name)
+        if self.type:
+            field = type(self).type
+            parts.append(field.translated().__get__(self, type(self)))
+        return ' — '.join(parts) or super().get_rec_name(name)
+
+    @classmethod
+    def search_rec_name(cls, name, clause):
+        return [('document.rec_name', *clause[1:])]
+
 
 class Page(_BinarySourceMixin, sequence_ordered(), Workflow, ModelSQL, ModelView):
     'Papyrus Page'
@@ -1361,3 +1374,16 @@ class PageBox(ModelSQL, ModelView):
     @fields.depends('x0', 'y0', 'x1', 'y1')
     def on_change_with_height(self, name=None):
         return (self.y1 or 0.0) - (self.y0 or 0.0)
+
+    def get_rec_name(self, name):
+        parts = []
+        if self.type:
+            field = type(self).type
+            parts.append(field.translated().__get__(self, type(self)))
+        if self.page:
+            parts.append(self.page.rec_name)
+        return ' — '.join(parts) or super().get_rec_name(name)
+
+    @classmethod
+    def search_rec_name(cls, name, clause):
+        return [('page.rec_name', *clause[1:])]

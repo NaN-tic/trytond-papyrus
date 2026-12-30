@@ -1,15 +1,14 @@
-#
 # SPDX-FileCopyrightText: 2026 albert
 msgid ""
 msgstr ""
-"Content-Type: text/plain; charset=UTF-8\n"
-"Last-Translator: albert\n"
-"PO-Revision-Date: 2026-05-21 14:19+0200\n"
 "Project-Id-Version: \n"
+"PO-Revision-Date: 2026-05-21 14:19+0200\n"
+"Last-Translator: albert\n"
 "Language-Team: Catalan <>\n"
 "Language: ca_ES\n"
-"Content-Transfer-Encoding: 8bit\n"
 "MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: Lokalize 25.04.0\n"
 
@@ -442,7 +441,8 @@ msgctxt "model:ir.action.act_window.domain,name:act_page_form_domain_all"
 msgid "All"
 msgstr "Todo"
 
-msgctxt "model:ir.action.act_window.domain,name:act_page_form_domain_inspected"
+msgctxt ""
+"model:ir.action.act_window.domain,name:act_page_form_domain_inspected"
 msgid "Inspected"
 msgstr "Inspeccionado"
 
@@ -490,7 +490,8 @@ msgstr ""
 "Imprime un código de barras que se puede pegar al papel y luego procesar el "
 "documento utilizando Papyrus"
 
-msgctxt "model:ir.model.button,help:shipment_out_return_papyrus_barcode_button"
+msgctxt ""
+"model:ir.model.button,help:shipment_out_return_papyrus_barcode_button"
 msgid ""
 "Prints a barcode that can be stick to the paper and later process the "
 "document using Papyrus"
@@ -738,3 +739,43 @@ msgstr "Cancelar"
 msgctxt "wizard_button:document.split,start,split_document:"
 msgid "OK"
 msgstr "DE ACUERDO"
+
+msgctxt "field:ir.attachment,current_page:"
+msgid "Current Page"
+msgstr "Página actual"
+
+msgctxt "field:ir.attachment,image:"
+msgid "Image"
+msgstr "Imagen"
+
+msgctxt "field:ir.attachment,page_count:"
+msgid "Page Count"
+msgstr "Número de páginas"
+
+msgctxt "model:document.split.page,name:"
+msgid "Document Split Page"
+msgstr "Página de división del documento"
+
+msgctxt "model:document.split.start,name:"
+msgid "Document Split Start"
+msgstr "Inicio de la división del documento"
+
+msgctxt "model:papyrus.document,name:"
+msgid "Papyrus Document"
+msgstr "Documento de Papyrus"
+
+msgctxt "model:papyrus.document.box,name:"
+msgid "Papyrus Document Box"
+msgstr "Caja de documentos de Papyrus"
+
+msgctxt "model:papyrus.page,name:"
+msgid "Papyrus Page"
+msgstr "Página de Papyrus"
+
+msgctxt "model:papyrus.page.box,name:"
+msgid "Papyrus Page Box"
+msgstr "Caja de páginas de Papyrus"
+
+msgctxt "model:papyrus.queue,name:"
+msgid "Document Queue"
+msgstr "Cola de documentos"

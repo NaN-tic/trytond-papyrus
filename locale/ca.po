@@ -760,3 +760,43 @@ msgstr "Cancel·la"
 msgctxt "wizard_button:document.split,start,split_document:"
 msgid "OK"
 msgstr "D'acord"
+
+msgctxt "field:ir.attachment,current_page:"
+msgid "Current Page"
+msgstr "Pàgina actual"
+
+msgctxt "field:ir.attachment,image:"
+msgid "Image"
+msgstr "Imatge"
+
+msgctxt "field:ir.attachment,page_count:"
+msgid "Page Count"
+msgstr "Nombre de pàgines"
+
+msgctxt "model:document.split.page,name:"
+msgid "Document Split Page"
+msgstr "Pàgina de divisió del document"
+
+msgctxt "model:document.split.start,name:"
+msgid "Document Split Start"
+msgstr "Inici de la divisió del document"
+
+msgctxt "model:papyrus.document,name:"
+msgid "Papyrus Document"
+msgstr "Document de Papyrus"
+
+msgctxt "model:papyrus.document.box,name:"
+msgid "Papyrus Document Box"
+msgstr "Caixa de documents de Papyrus"
+
+msgctxt "model:papyrus.page,name:"
+msgid "Papyrus Page"
+msgstr "Pàgina de Papyrus"
+
+msgctxt "model:papyrus.page.box,name:"
+msgid "Papyrus Page Box"
+msgstr "Caixa de pàgines de Papyrus"
+
+msgctxt "model:papyrus.queue,name:"
+msgid "Document Queue"
+msgstr "Cua de documents"
